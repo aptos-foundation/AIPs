@@ -197,7 +197,7 @@ In our TypeScript SDK, the implementation for deriving an SLH-DSA private key gi
 
  - [x] [Add SLH-DSA-SHA2-128s (FIPS 205) to `aptos-crypto` (#18293)](https://github.com/aptos-labs/aptos-core/pull/18293)
  - [x] [Add SLH-DSA-SHA2-128s TXN authenticator (#18300)](https://github.com/aptos-labs/aptos-core/pull/18300)
- - [ ] [Add SLH-DSA-SHA2-128s signatures to TS SDK (#802)](https://github.com/aptos-labs/aptos-ts-sdk/pull/802)
+ - [x] [Add SLH-DSA-SHA2-128s signatures to TS SDK (#802)](https://github.com/aptos-labs/aptos-ts-sdk/pull/802)
  - [ ] Add indexer support
  - [ ] Update Aptos docs
  - [ ] Add CLI support
