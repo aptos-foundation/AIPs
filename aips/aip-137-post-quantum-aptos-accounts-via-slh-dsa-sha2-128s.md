@@ -101,7 +101,7 @@ Notes:
 	+ SK, PK and signature (de)serialization work
 	+ key generation works
     + deterministic signing being enabled
- - **TODO:** Give the name of the feature flag.
+ - Transaction authentication with this scheme is gated by [`SLH_DSA_SHA2_128S_SIGNATURE` (feature 107)](https://github.com/aptos-labs/aptos-core/blob/9fa79b1b8f5b9357a08906b0d8bd8b53e0457fa2/aptos-move/framework/move-stdlib/sources/configs/features.move#L827-L837).
 
 ### AIP-80 prefixes
 
@@ -143,14 +143,9 @@ export function anyPublicKeyVariantToString(variant: AnyPublicKeyVariant): strin
  
 ### 48-byte SLH-DSA secret keys
 
- > [!WARNING]
- > **Hopefully, this is wrong, but:** the FIPS standard suggests SKs are only 32 bytes by (I think) assuming that the PK is available and not lost.
- > This is not only unfortunate, but also misleading and potentially-dangerous, as it incorrectly suggests that given such a 32-byte SK the PK can be derived from it, which is simply **not** true.
- > And, without the PK, signatures cannot be created even though the (32-byte) SK is available.
- > This would cause users who only back up their SK to permanently lose access to their funds.
- > 
- > Therefore, in this AIP and in our implementation, we work with the **proper** SK, which is actually 48 bytes as it additionally-includes the "PK seed" component from the public key, which is picked randomly and independently from the other SK components.
- > This proper SK is sufficient for signing and thus for restoring access to the account (e.g., after recovering it from a mnemonic).
+For SLH-DSA-SHA2-128s, each key component is 16 bytes. FIPS 205[^FIPS205] (§3.1 and Algorithm 18) represents the full secret key as `SK.seed || SK.prf || PK.seed || PK.root` (64 bytes). The public key is `PK.seed || PK.root` (32 bytes).
+
+Aptos [serializes the first three components](https://github.com/aptos-labs/aptos-core/blob/9fa79b1b8f5b9357a08906b0d8bd8b53e0457fa2/crates/aptos-crypto/src/slh_dsa_sha2_128s/slh_dsa_keys.rs#L57-L89) as a 48-byte secret key. On import, it recomputes `PK.root` from `SK.seed` and `PK.seed`. A backup of the compact key must include all three components because `PK.seed` cannot be recovered from `SK.seed` and `SK.prf` alone.
 
 ### Support for SLIP-0010 HD wallets
 
@@ -316,6 +311,7 @@ The full benchmarks can be found [here](https://gist.github.com/onvej-sl/3851bda
 
 
 **Notes:** 
+ - The 64-byte SLH-DSA secret keys in this table use the full FIPS 205 representation. Aptos uses the [48-byte compact representation](#48-byte-slh-dsa-secret-keys).
  - The SLH-DSA-SHAKE2 numbers, excluded above, are several times slower than the SHA2 ones.
  - FN-DSA-1024 ([Falcon?](#falcon)) runs out of memory
  - ML-DSA-65 and 87 run out of memory
