@@ -152,27 +152,21 @@ export function anyPublicKeyVariantToString(variant: AnyPublicKeyVariant): strin
  > Therefore, in this AIP and in our implementation, we work with the **proper** SK, which is actually 48 bytes as it additionally-includes the "PK seed" component from the public key, which is picked randomly and independently from the other SK components.
  > This proper SK is sufficient for signing and thus for restoring access to the account (e.g., after recovering it from a mnemonic).
 
-### Support for BIP-32 HD wallets
+### Support for SLIP-0010 HD wallets
 
  > [!WARNING]
  > This will risk becoming non-standard as other chains and/or hardware wallets could also deploy SLH-DSA-SHA2-128s but choose to implement their own HD scheme.
- >
- > For now, this is just an initial attempt at having **something** working, rather than the final HD scheme.
+ > Unfortunately, we need to enshrine _some scheme_ if these signatures are to ship in a wallet like Petra.
 
-Our (temporary) decisions:
+The proposed extension to SLIP-0010 is:
 
  - We set the SLIP-0010[^slip-0010] `"Curve"` parameter to `"SLH-DSA-SHA2-128s seed"`
- - We leave the "curve order" `n` set to $2^{256}$
-    + i.e., we work directly with the 32 byte sequences outputted by HMAC-SHA512 in BIP-32's[^bip-32] `CKDPriv`
- - We enforce hardened derivation only
-    + This is natural, since there's no key homomorphism (like Ed25519)
+ - We enforce hardened derivation only (just like in Ed25519)
+    + This is natural, since there's no key homomorphism (just like in Ed25519)
  - We set:
     + the 16-byte SK seed and 16-byte PRF seed to the 32-byte secret key outputted by `CKDPriv`
-    + the 16-byte PK seed to the first 16 bytes of the (potentially-public) "chain code" outputted by `CKDPriv`
-       * **TODO:** Revise this since leaking the chain code will make it so that an adversary who has any leaked key in the BIP-32 tree of keys can obtain any other child key, it seems. (See [here](https://bitcoin.stackexchange.com/questions/41589/why-is-a-chain-code-needed-for-entropy-in-hd-wallets).) In fact, perhaps draw this tree to depict how it works for later reference.
-
-> [!WARNING]
-> We need to reason about the security of using the chain code in this way.
+    + the 16-byte PK seed to the first 16 bytes of the (now-partially-public) "chain code" outputted by `CKDPriv`
+         * See [discussion here](https://alinush.github.io/bip-32#slh-dsa-observation) for why this is still safe. Intuitively, we still have 128 bits of secret chain code data, a bit less than 256 before, but still plenty.
 
 In our TypeScript SDK, the implementation for deriving an SLH-DSA private key given a mnemonic-derived `seed` and a derivation path[^bip-44] `path` looks like this:
 ```typescript
